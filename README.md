@@ -2,24 +2,32 @@
 
 日本 VPN Gate 志愿者节点 → Mihomo 订阅，GitHub Actions 每 6 小时自动重建。
 
-**订阅地址（二选一）**
+## 订阅地址
+
+**主用（国内可达）**
 
 ```
-https://cdn.jsdelivr.net/gh/maryking520/vpngate-jp-sub@main/out/vpngate-jp.yaml
+https://fastly.jsdelivr.net/gh/maryking520/vpngate-jp-sub@main/out/vpngate-jp.yaml
 ```
+
+**备用**
 
 ```
 https://gh-proxy.com/https://raw.githubusercontent.com/maryking520/vpngate-jp-sub/main/out/vpngate-jp.yaml
 ```
 
-jsDelivr 为主链；国内访问不通时换 gh-proxy。工作流每次提交后会主动 purge jsDelivr 缓存。
+```
+https://raw.githubusercontent.com/maryking520/vpngate-jp-sub/main/out/vpngate-jp.yaml
+```
+
+`cdn.jsdelivr.net` 有的网络解析不到，用上面的 `fastly.jsdelivr.net` 替代。工作流每次提交后会主动 purge jsDelivr 缓存，订阅不会卡在旧版本。
 
 ## 这是什么
 
 用 [erick-hj010/vpngate-auto-sub](https://github.com/erick-hj010/vpngate-auto-sub) 的 `build_clash.py`（MIT）从 VPN Gate 公开清单里筛出日本节点，实测存活后生成一份完整的 Mihomo 配置：
 
-- `proxies`：筛出来的日本节点（默认 12 条，含少量 hosting 备用）
-- `proxy-groups`：按节点分的自动测速组 + `节点选择`（手动）
+- `proxies`：筛出来的日本节点（默认 12 条，全部 `openvpn` 类型）
+- `proxy-groups`：`自动切换`（url-test，180s 测速）+ `节点选择`（手动）
 - `rules`：`MATCH,节点选择`
 
 出口是志愿者家里的线路，不是机房 IP；但节点寿命短、速度取决于对方，**不是稳定宽带**。
