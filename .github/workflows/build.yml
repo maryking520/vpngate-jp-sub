@@ -1,0 +1,67 @@
+name: build-jp-sub
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  push:
+    paths:
+      - ".github/**"
+      - "scripts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-jp-sub
+  cancel-in-progress: false
+
+env:
+  VPNAGATE_AUTO_SUB_SHA: e5a05bd754bea02f7764f172e8fbc3d34471dd4b
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Fetch builder (pinned upstream)
+        run: |
+          mkdir -p scripts
+          curl -fsSL -o scripts/build_clash.py \
+            "https://raw.githubusercontent.com/erick-hj010/vpngate-auto-sub/${VPNAGATE_AUTO_SUB_SHA}/scripts/build_clash.py"
+          sha256sum scripts/build_clash.py
+
+      - name: Build JP pool
+        run: |
+          mkdir -p out
+          python3 scripts/build_clash.py --country JP --top-n 12 --out out/vpngate-jp.yaml
+
+      - name: Sanity check
+        run: |
+          test -s out/vpngate-jp.yaml
+          grep -q 'proxy-groups:' out/vpngate-jp.yaml
+          test "$(grep -c '^  - name:' out/vpngate-jp.yaml)" -ge 2
+          echo "nodes: $(grep -c '^  - name:' out/vpngate-jp.yaml)"
+
+      - name: Commit
+        run: |
+          git config user.name "vpngate-bot"
+          git config user.email "vpngate-bot@users.noreply.github.com"
+          git add out/vpngate-jp.yaml
+          if git diff --staged --quiet; then
+            echo "no change this round"
+          else
+            git commit -m "refresh JP pool $(date -u +%FT%TZ)"
+            git push
+          fi
+
+      - name: Purge jsDelivr cache
+        if: always()
+        run: |
+          curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/out/vpngate-jp.yaml" || true
